@@ -54,6 +54,7 @@ HAR 带着你的登录态（Cookie），请把它当作凭据文件保管，不�
 对采集文件执行 `discover` 会生成一个私有 profile 目录，包含：
 
 - **一个 MCP 服务**（`web2mcp serve <profile>`，stdio 传输）和可直接粘贴的 `mcp.json`。
+- **一个 CLI 和一份 `SKILL.md`**，让终端里的 agent（Claude Code、Codex……）用命令行驱动同一套工具（`web2mcp call <profile> <op>`）——写入安全层照样生效。同一个 profile，四种形态：MCP、CLI、Python、规格。
 - **生成的 Python 客户端**（`client.py`），每个操作一个方法。
 - **OpenAPI 3.1 规格**（`openapi.json`），描述观察到的接口面，含读写标注和 RPC 变体。
 - **哈希链本地审计日志**，记录每次调用，敏感值已脱敏。

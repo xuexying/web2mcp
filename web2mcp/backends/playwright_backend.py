@@ -350,6 +350,8 @@ class PlaywrightBackend(BrowserBackend):
                 page.select_option(step["selector"], step.get("value"))
             elif kind == "press":
                 page.press(step["selector"], step.get("value", ""))
+            elif kind == "use_page":
+                raise RuntimeError("use_page (multi-tab) is only supported by the ego backend for now")
             if step.get("wait_selector"):
                 page.wait_for_selector(step["wait_selector"], state="visible", timeout=10000)
             if not self._in_scope(page.url, origins):

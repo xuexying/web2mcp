@@ -54,6 +54,7 @@ The HAR carries your login state (cookies), so treat the file as a credential an
 Running `discover` on a capture produces a private profile directory containing:
 
 - **An MCP server** (`web2mcp serve <profile>`, stdio transport) plus a ready-to-paste `mcp.json`.
+- **A CLI + a `SKILL.md`** so a terminal agent (Claude Code, Codex, …) can drive the same tools over the command line (`web2mcp call <profile> <op>`) — with the same write safety. Same profile, four shapes: MCP, CLI, Python, spec.
 - **A generated Python client** (`client.py`) with one method per operation.
 - **An OpenAPI 3.1 spec** (`openapi.json`) describing the observed surface, including read/write annotations and RPC variants.
 - **A hash-chained local audit log** of every call, with sensitive values redacted.

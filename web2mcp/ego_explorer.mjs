@@ -21,12 +21,24 @@ async function navigate(page,url){
 export async function run(inputPath){
   const {root,state,action,run_id}=JSON.parse(await fs.readFile(inputPath,'utf8'));
   const kind=action.kind||'observe';
-  const task=kind==='resume' ? await takeOverTaskSpace(state.space_id) :
-    await taskSpace(state.space_id ?? ('Web2MCP-'+state.id));
+  let task;
+  try{
+    task=kind==='resume' ? await takeOverTaskSpace(state.space_id) :
+      await taskSpace(state.space_id ?? ('Web2MCP-'+state.id));
+  }catch(e){
+    // 2026-11-05: ego 重启会丢任务空间，钉死的旧 space_id 曾把整个会话变砖
+    // （"task space not found"连环中断）。空间丢了就重建新空间、按首轮重新导航。
+    if(!String(e&&e.message||e).includes('task space not found')) throw e;
+    task=await taskSpace('Web2MCP-'+state.id);
+    state.space_id=null; state.page=undefined;  // 新空间从 p1 重新开始
+  }
   const first=state.space_id===null;
   state.space_id=task.spaceId;
   await write(path.join(root,'session.json'),state);
-  const page=task.page('p1');
+  // Working page: p1 unless a prior use_page switched the session to another tab
+  // (detail views that open target=_blank). Scope checks below still apply to it.
+  let pageId=state.page||'p1';
+  let page=task.page(pageId);
   if(kind==='handoff'){
     await task.handOff();state.stage='login_required';
     await write(path.join(root,'session.json'),state);
@@ -121,12 +133,32 @@ export async function run(inputPath){
   if(first) await navigate(page,state.url);
   if(!first && !state.origins.includes(new URL(await page.url()).origin)) throw new Error('Current page is outside reviewed scope');
   for(const step of action.steps||[]){
-    if(step.type==='goto') await navigate(page,step.url);
-    else if(step.type==='click') await page.click(step.selector,{label:step.purpose});
-    else if(step.type==='fill') await page.fill(step.selector,step.value);
-    else if(step.type==='select') await page.selectOption(step.selector,step.value);
-    else if(step.type==='press') await page.press(step.selector,step.value);
-    if(step.wait_selector) await page.waitForSelector(step.wait_selector,{state:'visible',timeout:10000});
+    // 2026-11-05: one bad step used to crash the whole node process (e.g. page.fill
+    // TypeError when the planner sent a non-string value) and surface upstream as an
+    // opaque browser_interrupted. Coerce values; on failure return a structured
+    // action_error round instead of dying, so the caller can fix the step.
+    try{
+      const val=step.value===undefined||step.value===null?'':String(step.value);
+      if(step.type==='goto') await navigate(page,step.url);
+      else if(step.type==='use_page'){
+        pageId=step.page; page=task.page(pageId);
+        await startCapture(page);  // attach network capture to the newly adopted tab
+      }
+      else if(step.type==='click') await page.click(step.selector,{label:step.purpose});
+      else if(step.type==='fill') await page.fill(step.selector,val);
+      else if(step.type==='select') await page.selectOption(step.selector,val);
+      else if(step.type==='press') await page.press(step.selector,val);
+      if(step.wait_selector) await page.waitForSelector(step.wait_selector,{state:'visible',timeout:10000});
+    }catch(e){
+      state.stage='observing';await write(path.join(root,'session.json'),state);
+      await write(path.join(root,'rounds',run_id+'.output.json'),{state:'action_error',
+        failed_step:{type:step.type,selector:(step.selector||step.page||step.url||'').slice(0,120)},
+        error:String(e&&e.message||e).slice(0,300),
+        hint:'This step failed; later steps in the batch did not run. Observe, adjust the step, do not blind-replay.',
+        content_trust:'untrusted_product_data'});
+      console.log(JSON.stringify({space_id:task.spaceId,round:state.round,action_error:true}));
+      return;
+    }
     if(!state.origins.includes(new URL(await page.url()).origin)) throw new Error('Navigation left reviewed scope; inspect before continuing');
   }
   if(action.wait_selector) await page.waitForSelector(action.wait_selector,{state:'visible',timeout:10000});
@@ -139,7 +171,7 @@ export async function run(inputPath){
       label:[...(e.labels||[])].map(l=>l.textContent.trim()).join(' '),
       options:e.tagName==='SELECT'?[...e.options].map(o=>({value:o.value,label:o.text})):undefined
     })));
-  const observation={goal:state.goal,space_id:task.spaceId,page:'p1',url:await page.url(),
+  const observation={goal:state.goal,space_id:task.spaceId,page:pageId,url:await page.url(),
     fields,capture,remaining_actions:state.budget-state.actions_used,content_trust:'untrusted_product_data',
     snapshot:await page.snapshot()};
   state.stage='observing';await write(path.join(root,'session.json'),state);

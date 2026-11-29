@@ -90,6 +90,11 @@ def _main():
         help="Resolve a collection variable, e.g. --var baseUrl=https://api.example.com",
     )
     ip.add_argument("--writes", action="store_true", help="Expose writes too (default: read-only-safe)")
+    es = commands.add_parser(
+        "export-skill",
+        help="Generate a SKILL.md so terminal agents (Claude Code, Codex) can drive the profile over the CLI",
+    )
+    es.add_argument("profile")
     inst = commands.add_parser(
         "install",
         help="Write a profile's MCP server into a client config (preview unless --write)",
@@ -299,6 +304,10 @@ def _main():
         from .install import install as install_client
 
         result = install_client(args.profile, args.client, name=args.name, write=args.write)
+    elif args.command == "export-skill":
+        from .skill import generate_skill
+
+        result = generate_skill(args.profile)
     elif args.command == "add-curl":
         from .add_curl import add_curl
 

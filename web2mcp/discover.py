@@ -690,6 +690,14 @@ def discover(capture_path, destination, origins, policy=None, *, read_only_safe=
         root / "mcp.json",
         {"mcpServers": {"web2mcp": {"command": sys.executable, "args": [str(root / "server.py")]}}},
     )
+    try:
+        # A SKILL.md lets a terminal agent drive this profile over the CLI. It is a convenience
+        # artifact, so never let generating it fail discovery.
+        from .skill import generate_skill
+
+        generate_skill(root)
+    except Exception:
+        pass
     return {
         "profile": str(root),
         "operations": len(operations),

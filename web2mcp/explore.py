@@ -112,10 +112,17 @@ def _explore_round(directory, action, *, runner=None, backend=None):
         if not 1 <= len(steps) <= 8 or state["actions_used"] + len(steps) > state["budget"]:
             raise CallError("Exploration action budget exceeded")
         for step in steps:
-            if step.get("type") not in ("click", "fill", "select", "press", "goto"):
+            if step.get("type") not in ("click", "fill", "select", "press", "goto", "use_page"):
                 raise CallError("Unsupported UI action")
             if step.get("reviewed") is not True or not step.get("purpose"):
                 raise CallError("Each UI action needs a reviewed purpose")
+            if step["type"] == "use_page":
+                # Switch the working page to another tab of the same task space (detail
+                # views that open in a new tab, e.g. target=_blank flows). Page ids come
+                # from the prior observation; scope is still enforced after the switch.
+                if not re.fullmatch(r"p\d{1,2}", str(step.get("page") or "")):
+                    raise CallError("use_page needs a page id like p2 from the latest observation")
+                continue
             if step["type"] in ("fill", "press"):
                 # Reject before persisting action values, including when a
                 # caller mistakenly labels a login action as reviewed.
@@ -164,6 +171,13 @@ def _explore_round(directory, action, *, runner=None, backend=None):
                 "Browser round interrupted; inspect private round diagnostic and current page. Do not replay.",
                 reason="browser_interrupted",
             )
+        if kind == "actions":
+            # Persist the last tab switch so later rounds (and observe) stay on that page.
+            switched = [s["page"] for s in steps if s.get("type") == "use_page"]
+            if switched:
+                state = load_json(root / "session.json")
+                state["page"] = switched[-1]
+                save_private(root / "session.json", state)
         return load_json(output)
     except (subprocess.TimeoutExpired, TimeoutError):
         state = load_json(root / "session.json")

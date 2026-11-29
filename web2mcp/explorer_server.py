@@ -58,7 +58,9 @@ def definitions():
         ),
         (
             "explorer_act",
-            "Execute reviewed UI actions within the goal and budget. May change product state; never blindly repeat.",
+            "Execute reviewed UI actions within the goal and budget. Step types: click, fill, select, press, goto, "
+            'and use_page {page:"p2"} to adopt a tab that a click opened (ids from the latest observation; scope '
+            "still enforced; ego backend only). May change product state; never blindly repeat.",
             False,
             schema(
                 {
