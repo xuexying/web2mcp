@@ -33,7 +33,10 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/xuexying/web2mcp"
+Documentation = "https://xuexying.github.io/web2mcp/"
+Repository = "https://github.com/xuexying/web2mcp"
 Issues = "https://github.com/xuexying/web2mcp/issues"
+Changelog = "https://github.com/xuexying/web2mcp/releases"
 
 [project.optional-dependencies]
 record = ["playwright>=1.49,<2"]
