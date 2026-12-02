@@ -226,6 +226,8 @@ with Product("work/site-profile") as product:
 
 ## 常见问题
 
+带命令的分步解答见[文档站](https://xuexying.github.io/web2mcp/)。
+
 ### 怎么让 Claude Code、Cursor 或 Codex 用一个没有 API 的 Web 应用？
 
 用 `web2mcp record <url> --out <dir>` 录一次（或从浏览器导出 HAR），对采集文件跑 `web2mcp quick`，再跑 `web2mcp install <profile> --client cursor --write`（也支持 `claude-desktop`；`claude-code` 和 `codex` 会打印要运行的命令）。之后 agent 用普通 HTTP 调用该应用，不涉及浏览器。

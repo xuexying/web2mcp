@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I let Claude Code or Cursor use a web app that has no API?</title>
+<meta name="description" content="Record the app once with web2mcp, build a profile with web2mcp quick, then install it into Claude Code, Cursor or Codex. The agent then calls the app over plain HTTP.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html">Web2MCP</a> · <a href="https://github.com/xuexying/web2mcp">GitHub</a></header>
+<main>
+<h1>How do I let Claude Code or Cursor use a web app that has no API?</h1>
+
+<p class="lede">Record the app once in a browser, turn the recording into a read-only-safe profile, then install that profile into your agent. After that the agent calls the app over plain HTTP — no browser is involved at call time, and no official API is required.</p>
+
+<h2>Steps</h2>
+<p>Install the recorder (optional — the HAR path below needs no browser tooling):</p>
+<pre><code>pip install 'web2mcp[record]'
+playwright install chromium</code></pre>
+
+<p>Record the app (a Chromium window opens; log in and click through what you need, then close it):</p>
+<pre><code>web2mcp record https://app.example.com --out work/site</code></pre>
+
+<p>Build a profile and a paste-ready MCP config in one command:</p>
+<pre><code>web2mcp quick work/site/capture.json</code></pre>
+
+<p>Install it into your agent:</p>
+<pre><code>web2mcp install work/site-profile --client cursor --write      # also: claude-desktop
+web2mcp install work/site-profile --client claude-code          # prints the `claude mcp add` command
+web2mcp install work/site-profile --client codex                # prints the `codex mcp add` command</code></pre>
+
+<p>Prefer the command line? The same profile also ships a <code>SKILL.md</code>, so a terminal agent can call it directly with <code>web2mcp call &lt;profile&gt; &lt;operation&gt;</code>.</p>
+
+<h2>Limits</h2>
+<p class="note">Only record apps and accounts you are authorized to automate. A recording carries your login cookies — treat it as a credential. Web2MCP does not bypass CAPTCHAs, proof-of-work challenges or device binding; on such sites it stops and tells you the site is not supported this way. Writes are off until you install a reviewed contract.</p>
+
+<p><a href="index.html">← Back to overview</a> · <a href="https://github.com/xuexying/web2mcp#ways-in">README: Ways in</a></p>
+</main>
+<footer>Documentation mirrors the <a href="https://github.com/xuexying/web2mcp">Web2MCP README</a>.</footer>
+</body>
+</html>

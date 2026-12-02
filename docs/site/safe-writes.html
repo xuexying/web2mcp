@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is it safe to let an AI agent submit forms in a web app?</title>
+<meta name="description" content="Writes are off by default. A write tool exists only after a reviewed contract is installed; then each write is previewed, approved, read back from the server, and protected by a duplicate-submission lock.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html">Web2MCP</a> · <a href="https://github.com/xuexying/web2mcp">GitHub</a></header>
+<main>
+<h1>Is it safe to let an AI agent submit forms in a web app?</h1>
+
+<p class="lede">Writes are off by default. A write tool exists only after you install a reviewed contract. Each write is then previewed, needs explicit approval, is read back from the server to verify the business result, and is protected by a persistent duplicate-submission lock. The read-only path is always available without any of this.</p>
+
+<h2>How the safety layer works</h2>
+<ul>
+<li><strong>Read-only by default.</strong> A freshly discovered profile hides every non-read operation and refuses non-GET/HEAD calls at the execution layer (<code>read_only_mode</code>).</li>
+<li><strong>Writes need a reviewed contract.</strong> A write becomes callable only after you install a contract that declares its inputs, preconditions, allowed fields and the read-back assertion.</li>
+<li><strong>Preview → approval → send once.</strong> A write previews first and sends nothing; it is sent a single time only on explicit confirmation.</li>
+<li><strong>Read-back verification.</strong> After sending, the result is read back from the server and checked against the contract's assertions.</li>
+<li><strong>Duplicate-submission lock.</strong> A persistent lock stops the same write from being submitted twice.</li>
+</ul>
+
+<h2>What it does <em>not</em> promise</h2>
+<p class="note">Writes are never retried automatically: on a timeout or an ambiguous result, the state is preserved and execution stops for you to inspect. The duplicate lock does not replace the upstream system's own idempotency guarantees. "Captured" is never treated as "verified" — observed requests are candidates, and tools are published only after trials with assertions pass. Only operate on sites and accounts you are authorized to automate.</p>
+
+<p><a href="index.html">← Back to overview</a> · <a href="https://github.com/xuexying/web2mcp#limits--responsible-use">README: Limits &amp; responsible use</a></p>
+</main>
+<footer>Documentation mirrors the <a href="https://github.com/xuexying/web2mcp">Web2MCP README</a>.</footer>
+</body>
+</html>

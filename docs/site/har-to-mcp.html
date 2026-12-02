@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I turn a HAR file into an MCP server?</title>
+<meta name="description" content="Export a HAR from your browser, then run web2mcp quick site.har to build a read-only-safe MCP server. Works for phone and desktop apps via mitmproxy too.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html">Web2MCP</a> · <a href="https://github.com/xuexying/web2mcp">GitHub</a></header>
+<main>
+<h1>How do I turn a HAR file into an MCP server?</h1>
+
+<p class="lede">Export a HAR from your browser while using the app, then run <code>web2mcp quick site.har</code>. It picks the API origin, builds a read-only-safe profile, and prints a paste-ready MCP config. <code>web2mcp serve &lt;profile&gt;</code> then runs the server over stdio. No browser is needed at call time.</p>
+
+<h2>Export a HAR</h2>
+<ul>
+<li><strong>Chrome / Edge</strong>: DevTools (F12) → Network → right-click a request → <em>Save all as HAR with content</em>.</li>
+<li><strong>Firefox</strong>: DevTools → Network → gear ⚙ → <em>Save All As HAR</em>.</li>
+<li><strong>Safari</strong>: enable the Develop menu → Show Web Inspector → Network → <em>Export</em>.</li>
+</ul>
+<p>The HAR carries your login cookies, so your session travels with it. Keep it out of version control.</p>
+
+<h2>Build and run</h2>
+<pre><code>web2mcp inspect site.har                       # see origins, read/write split, login
+web2mcp quick site.har                         # auto-pick origin → read-only-safe profile + config
+web2mcp serve site-profile                      # run the MCP server over stdio</code></pre>
+<p>Want the explicit form, or to pin the origin yourself:</p>
+<pre><code>web2mcp discover site.har --out site-profile --origin https://api.example.com --read-only-safe</code></pre>
+
+<h2>Phone and desktop apps</h2>
+<p>If you can capture an app's traffic, you can integrate it the same way. Route a phone app or an Electron desktop app through <a href="https://mitmproxy.org/">mitmproxy</a> with its CA certificate trusted, export a HAR (<code>File → Export → HAR</code>, or <code>mitmdump --save-har out.har</code>), and use it like any other HAR.</p>
+
+<h2>Limits</h2>
+<p class="note">Only capture apps and accounts you are authorized to automate. HTTP method alone is not enough to tell reads from writes, so side-effect paths (logout, export, approve…) are never auto-classified as reads. Writes stay hidden until you install a reviewed contract. Non-JSON, streaming and WebSocket interfaces are not auto-promoted.</p>
+
+<p><a href="index.html">← Back to overview</a> · <a href="https://github.com/xuexying/web2mcp#ways-in">README: Ways in</a></p>
+</main>
+<footer>Documentation mirrors the <a href="https://github.com/xuexying/web2mcp">Web2MCP README</a>.</footer>
+</body>
+</html>

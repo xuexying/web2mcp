@@ -226,6 +226,8 @@ with Product("work/site-profile") as product:
 
 ## FAQ
 
+For step-by-step answers with commands, see the [documentation site](https://xuexying.github.io/web2mcp/).
+
 ### How do I let Claude Code, Cursor or Codex use a web app that has no API?
 
 Record the app once with `web2mcp record <url> --out <dir>` (or export a HAR from your browser), run `web2mcp quick` on the capture, then run `web2mcp install <profile> --client cursor --write` (also `claude-desktop`; for `claude-code` and `codex` it prints the command to run). After that the agent calls the app over plain HTTP; no browser is involved.

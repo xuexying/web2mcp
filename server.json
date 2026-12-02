@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.xuexying/web2mcp",
+  "title": "Web2MCP",
+  "description": "Turn web apps with no API into MCP tools: show it once, then call over HTTP. Read-only by default.",
+  "repository": {
+    "url": "https://github.com/xuexying/web2mcp",
+    "source": "github"
+  },
+  "version": "0.4.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "web2mcp",
+      "version": "0.4.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        { "type": "positional", "value": "serve" },
+        {
+          "type": "positional",
+          "valueHint": "profile_directory",
+          "value": "{profile_directory}",
+          "description": "Path to a web2mcp profile directory. Generate one first with `web2mcp quick <capture-or-har>` (or `web2mcp record` / `web2mcp discover`); the profile holds the recorded, read-only-safe tools. This server serves that profile over stdio.",
+          "variables": {
+            "profile_directory": {
+              "description": "Absolute path to a web2mcp profile directory you generated with `web2mcp quick`, `web2mcp record` or `web2mcp discover`.",
+              "format": "filepath",
+              "isRequired": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

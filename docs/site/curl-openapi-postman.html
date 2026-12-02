@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I make an MCP server from a cURL command, an OpenAPI spec or a Postman collection?</title>
+<meta name="description" content="web2mcp add-curl adds one Copy-as-cURL request; web2mcp import-openapi builds a profile from an OpenAPI 3.x document; web2mcp import-postman does the same from a Postman v2.x export.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html">Web2MCP</a> · <a href="https://github.com/xuexying/web2mcp">GitHub</a></header>
+<main>
+<h1>How do I make an MCP server from a cURL command, an OpenAPI spec or a Postman collection?</h1>
+
+<p class="lede">You don't have to capture traffic. If you already have a cURL command, an OpenAPI spec or a Postman collection, Web2MCP can build a profile straight from it. Reads are exposed read-only-safe by default; writes stay hidden until you review them.</p>
+
+<h2>From one cURL command</h2>
+<p>The lowest-friction way to wire up a single endpoint. Paste a DevTools "Copy as cURL" (bash) command from stdin:</p>
+<pre><code>pbpaste | web2mcp add-curl work/site-profile      # macOS; use your clipboard tool of choice</code></pre>
+<p>Repeated <code>add-curl</code> calls accumulate into the same profile. The real response shape is filled in later by a <code>trial-read</code>.</p>
+
+<h2>From an OpenAPI 3.x document</h2>
+<pre><code>web2mcp import-openapi api-spec.json --out work/api-profile      # add --writes to expose writes too</code></pre>
+<p>Here Web2MCP's job is to add a reviewed write-safety layer on top of an API you already have. The spec carries no credentials, so add them to the profile's private <code>credentials.json</code> — the reported security schemes say what's needed — then <code>trial-read</code> tightens the placeholder response shapes.</p>
+
+<h2>From a Postman collection (v2.x)</h2>
+<pre><code>web2mcp import-postman collection.json --out work/api-profile --var baseUrl=https://api.example.com</code></pre>
+<p>Saved example responses in the collection are used as real response shapes where present.</p>
+
+<h2>Limits</h2>
+<p class="note">A cURL or spec import carries no login unless you add it. Credentials stay on your machine. Only integrate APIs and accounts you are authorized to automate. As everywhere in Web2MCP, writes are off until a reviewed contract is installed.</p>
+
+<p><a href="index.html">← Back to overview</a> · <a href="https://github.com/xuexying/web2mcp#ways-in">README: Ways in</a></p>
+</main>
+<footer>Documentation mirrors the <a href="https://github.com/xuexying/web2mcp">Web2MCP README</a>.</footer>
+</body>
+</html>

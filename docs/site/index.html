@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web2MCP — turn web apps with no API into MCP tools</title>
+<meta name="description" content="Web2MCP turns web apps that have no public API into MCP tools, a CLI and a SKILL.md for AI agents. Record once, then call over plain HTTP. Read-only by default.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html">Web2MCP</a> · <a href="https://github.com/xuexying/web2mcp">GitHub</a></header>
+<main>
+<h1>Web2MCP — turn web apps with no API into MCP tools</h1>
+
+<p class="lede">Web2MCP turns web apps that have no public API into MCP tools for AI agents such as Claude Code, Cursor and Codex. It learns an app's real HTTP requests from one browser recording, a HAR file, a cURL command or an OpenAPI/Postman file, then calls them over plain HTTP — no browser at call time. Read-only by default; writes need a reviewed contract.</p>
+
+<p>The same profile becomes four shapes at once: an MCP server, a command-line CLI with a <code>SKILL.md</code>, a Python client, and an OpenAPI 3.1 spec. So whatever your agent prefers — structured MCP tools or shell commands — it can drive the app, with the same write safety.</p>
+
+<h2>Start here</h2>
+<nav class="pages">
+  <a href="web-app-no-api.html">Use a web app that has no API</a>
+  <a href="har-to-mcp.html">Turn a HAR into an MCP server</a>
+  <a href="curl-openapi-postman.html">From cURL / OpenAPI / Postman</a>
+  <a href="safe-writes.html">Are writes safe?</a>
+  <a href="vs-browser-automation.html">vs browser automation</a>
+</nav>
+
+<h2>When to use Web2MCP</h2>
+<table>
+<tr><th></th><th>Web2MCP</th><th>Browser-automation MCP</th><th>An official API</th></tr>
+<tr><td>What runs per call</td><td>Plain HTTP learned from a recording</td><td>A real browser, driven step by step</td><td>Documented HTTP endpoints</td></tr>
+<tr><td>Needs the vendor to provide something</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Breaks when</td><td>Backend requests change</td><td>Page layout changes</td><td>API version changes</td></tr>
+<tr><td>Use it when</td><td>You are authorized to use an app with no API, called repeatedly</td><td>The site needs in-browser logic, or it's a one-off</td><td>One exists — prefer it</td></tr>
+</table>
+
+<p class="note">Web2MCP does not bypass CAPTCHAs, proof-of-work challenges or device binding. When a site uses them, it stops and tells you the site is not supported this way. Only use it on sites and accounts you are authorized to automate.</p>
+
+</main>
+<footer>
+Project on <a href="https://github.com/xuexying/web2mcp">GitHub</a> · MIT licensed. Documentation mirrors the project README.
+</footer>
+</body>
+</html>

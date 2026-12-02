@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web2MCP vs browser automation: which one should I use?</title>
+<meta name="description" content="Web2MCP replays plain HTTP requests learned from a recording, so there's no browser at call time. Browser-automation tools drive a real browser each call. Use Web2MCP for apps with no API you call repeatedly; use browser automation when the site needs in-browser logic.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html">Web2MCP</a> · <a href="https://github.com/xuexying/web2mcp">GitHub</a></header>
+<main>
+<h1>Web2MCP vs browser automation: which one should I use?</h1>
+
+<p class="lede">Use Web2MCP when you are authorized to use an app that has no API and you call it repeatedly: it replays plain HTTP requests learned once from a recording, so there is no browser at call time. Use browser automation when the site needs logic that only runs in the browser, or when the task is a one-off. If an official API exists, prefer it.</p>
+
+<h2>Side by side</h2>
+<table>
+<tr><th></th><th>Web2MCP</th><th>Browser-automation MCP servers</th><th>An official API</th></tr>
+<tr><td>What runs on each call</td><td>Plain HTTP requests learned from a recording</td><td>A real browser, driven step by step</td><td>Documented HTTP endpoints</td></tr>
+<tr><td>Needs the vendor to provide something</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Speed &amp; cost per call</td><td>One HTTP request</td><td>A full browser session</td><td>One HTTP request</td></tr>
+<tr><td>Tends to break when</td><td>The app's backend requests change</td><td>The page layout changes</td><td>The API version changes</td></tr>
+<tr><td>Writes</td><td>Hidden until a reviewed contract; then preview → approval → read-back → duplicate lock</td><td>Depends on the tool</td><td>Whatever the API allows</td></tr>
+</table>
+
+<h2>When <em>not</em> to use Web2MCP</h2>
+<p>Reach for browser automation (or the official API) instead when:</p>
+<ul>
+<li>The site computes something in the browser that the backend requires — request signatures, anti-automation challenges, or interactive device checks.</li>
+<li>The task is genuinely one-off, so recording and maintaining a profile is not worth it.</li>
+<li>A documented API already exists — use it; it is the most stable option.</li>
+</ul>
+
+<h2>Honest boundary</h2>
+<p class="note">Web2MCP does not bypass CAPTCHAs, proof-of-work challenges or device binding. When a site uses them, it detects it, stops, and tells you the site is not supported this way — and recommends the official API. Only use it on sites and accounts you are authorized to automate.</p>
+
+<p><a href="index.html">← Back to overview</a> · <a href="https://github.com/xuexying/web2mcp#when-to-use-web2mcp">README: When to use Web2MCP</a></p>
+</main>
+<footer>Documentation mirrors the <a href="https://github.com/xuexying/web2mcp">Web2MCP README</a>.</footer>
+</body>
+</html>
