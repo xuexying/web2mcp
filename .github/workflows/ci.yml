@@ -10,14 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Ubuntu and Windows cover every Python version; macOS runs one version —
-        # enough to catch macOS-specific issues without exhausting the scarce (and
-        # often cancelled) macOS runner quota.
+        # Ubuntu (POSIX, like macOS) and Windows cover the platform differences across
+        # every Python version. macOS is omitted because this account's macOS runners are
+        # cancelled by quota; macOS is still validated locally during development.
         os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.12", "3.13"]
-        include:
-          - os: macos-latest
-            python: "3.12"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
