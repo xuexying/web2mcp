@@ -6,7 +6,7 @@
 
 **在浏览器里录制一次，之后不用浏览器也能一直调用。**
 
-把你已经登录在用的 Web 产品变成 MCP 工具。默认只读；写入需要经过审查的契约。
+Web2MCP 把没有公开 API 的 Web 应用，变成供 AI agent（Claude Code、Cursor、Codex 等）使用的 MCP 工具。它从一次浏览器录制、一个 HAR 文件、一条 cURL 命令，或一份 OpenAPI/Postman 文件里，学到应用真实的 HTTP 请求，之后直接用普通 HTTP 调用——调用时不需要浏览器。默认只读；写入需要经过审查的契约。
 
 [English](README.md) | 简体中文
 
@@ -20,7 +20,14 @@ web2mcp discover site.har --out my-profile --origin https://api.example.com --re
 - **写入有护栏。** 每次写入先预览、需显式批准、提交后回读服务端验证业务结果，并有持久化的重复提交锁。
 - **"捕获到"不等于"验证过"。** 观察到的请求只是候选；工具要通过带断言的试验后才发布。
 
-> 请勿与 [WebMCP](https://github.com/webmachinelearning/webmcp) 混淆——那是让**网站作者**在页面内暴露工具的 W3C 标准草案。Web2MCP 从外部工作，基于你有权使用的站点的录制流量，不需要网站配合。
+## Web2MCP 与 WebMCP 的区别
+
+名字相近，其实是两回事。
+
+- **WebMCP** 是一份 W3C 草案，让**网站作者**在自己的页面内暴露工具——需要网站主动采用。
+- **Web2MCP**（本项目）从外部工作：把你有权使用的 Web 应用的录制流量，变成 MCP 工具，不需要网站配合。
+
+如果你要用的站点已经自带 [WebMCP](https://github.com/webmachinelearning/webmcp) 工具或官方 API，就用那些。Web2MCP 是给那些两者都没有的应用准备的。
 
 ## 工作流程
 
@@ -71,6 +78,18 @@ python -m pytest -q
 ```
 
 演示会启动仅监听 `127.0.0.1` 的虚构采购系统，生成请求样本，创建临时 profile，再通过真正的 MCP stdio 连接完成读取、预览、一次批准、回读及重复提交拦截。数据全部虚构，不使用真实 AI 或浏览器。
+
+## 什么时候该用 Web2MCP
+
+| | Web2MCP | 浏览器自动化型 MCP | 官方 API |
+| --- | --- | --- | --- |
+| 每次调用时跑什么 | 从录制学到的普通 HTTP 请求 | 一个真实浏览器，逐步驱动 | 文档化的 HTTP 接口 |
+| 是否需要厂商提供东西 | 不需要 | 不需要 | 需要 |
+| 容易在什么时候失效 | 应用后端请求变了 | 页面布局变了 | API 版本变了 |
+| 写入 | 装了经审查的契约后才有；然后预览 → 批准 → 回读 → 去重锁 | 取决于工具 | API 允许什么就什么 |
+| 适合什么时候用 | 你有权使用一个没有 API 的应用，而且会反复调用它 | 站点需要浏览器内逻辑（签名、挑战），或只是一次性任务 | 有官方 API 时——优先用它 |
+
+Web2MCP 不绕过验证码、工作量证明或设备绑定。站点用这些时，它会停下并告诉你此方式不支持该站点。
 
 ## 接入方式
 
@@ -205,6 +224,32 @@ with Product("work/site-profile") as product:
     result = product.call("my_product__read", {"id": "123"})
 ```
 
+## 常见问题
+
+### 怎么让 Claude Code、Cursor 或 Codex 用一个没有 API 的 Web 应用？
+
+用 `web2mcp record <url> --out <dir>` 录一次（或从浏览器导出 HAR），对采集文件跑 `web2mcp quick`，再跑 `web2mcp install <profile> --client cursor --write`（也支持 `claude-desktop`；`claude-code` 和 `codex` 会打印要运行的命令）。之后 agent 用普通 HTTP 调用该应用，不涉及浏览器。
+
+### 怎么把一个 HAR 文件变成 MCP 服务？
+
+跑 `web2mcp quick site.har`。它会挑出 API origin、产出只读安全的 profile，并打印可直接粘贴的 MCP 配置。`web2mcp serve <profile>` 以 stdio 运行服务。
+
+### 能从一条 cURL 命令、一份 OpenAPI 规格或 Postman 集合开始吗？
+
+可以。`web2mcp add-curl` 把一条 "Copy as cURL" 请求加进 profile，`web2mcp import-openapi` 从 OpenAPI 3.x 文档生成 profile，`web2mcp import-postman` 从 Postman v2.x 导出做同样的事。
+
+### 对手机或桌面 App 管用吗？
+
+管用，只要你能抓到它们的流量。让 App 走 mitmproxy，导出 HAR，然后当普通 HAR 用。只抓你有权自动化的 App 和账号。
+
+### 让 AI agent 往 Web 应用里写入安全吗？
+
+写入默认关闭。只有在你安装了经审查的契约之后，才会有写入工具。此后每次写入都会先预览、需显式批准、从服务端回读，并有持久化的重复提交锁保护。写入从不自动重试，这个锁也不替代上游系统自身的幂等保证。
+
+### 我的凭据去了哪里？
+
+它们留在你本机，只发给它们所属的那个应用。HAR 带着你的登录 cookie，请当作凭据保管、不要提交进版本库。profile、会话和审计日志都是本地私有数据。如果你为探索配置了模型，该上下文里的页面内容可能会发送给那个模型服务。
+
 ## 边界与负责任的使用
 
 **仅在你有权自动化的站点和账号上使用 Web2MCP。** 请确认目标产品的服务条款；有官方 API 时优先使用官方 API。
@@ -226,6 +271,10 @@ tests/            不使用生产账号的回归测试
 docs/             接入指南和演示素材
 model.example.json  不含密钥的模型配置模板
 ```
+
+## 社区
+
+用 Web2MCP 做了点什么？来 [Show and tell](https://github.com/xuexying/web2mcp/discussions/categories/show-and-tell) 分享。
 
 ## 许可证
 

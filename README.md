@@ -6,7 +6,7 @@
 
 **Record a web app once in your browser. Call it forever without one.**
 
-Turn the web apps you already log into into MCP tools. Read-only by default; writes need a reviewed contract.
+Web2MCP turns web apps that have no public API into MCP tools for AI agents such as Claude Code, Cursor and Codex. It learns an app's real HTTP requests from one browser recording, a HAR file, a cURL command or an OpenAPI/Postman file, then calls them over plain HTTP — no browser at call time. Read-only by default; writes need a reviewed contract.
 
 English | [简体中文](README.zh-CN.md)
 
@@ -20,7 +20,14 @@ web2mcp discover site.har --out my-profile --origin https://api.example.com --re
 - **Writes are guarded.** Every write is previewed, needs explicit approval, is read back from the server to verify the business result, and is protected by a persistent duplicate-submission lock.
 - **"Captured" is never treated as "verified".** Observed requests are candidates; tools are published only after trials with assertions pass.
 
-> Not to be confused with [WebMCP](https://github.com/webmachinelearning/webmcp), a W3C draft that lets *site authors* expose in-page tools. Web2MCP works from the outside, on recorded traffic of sites you are authorized to use — no site cooperation required.
+## Web2MCP vs WebMCP
+
+They are different things with similar names.
+
+- **WebMCP** is a W3C draft that lets *site authors* expose tools from inside their own pages. The site has to adopt it.
+- **Web2MCP** (this project) works from the outside. It turns the recorded traffic of a web app you are authorized to use into MCP tools, with no cooperation from the site.
+
+If the site you need already ships [WebMCP](https://github.com/webmachinelearning/webmcp) tools or an official API, use those. Web2MCP is for the apps that offer neither.
 
 ## How it works
 
@@ -71,6 +78,18 @@ python -m pytest -q
 ```
 
 The demo spins up a fictional loopback-only purchase system, captures samples, builds a profile, then — over a real MCP stdio connection — reads a record, previews an approval, approves once, verifies the result by reading it back, and blocks the duplicate submission. All data is synthetic; no real AI or browser is involved.
+
+## When to use Web2MCP
+
+| | Web2MCP | Browser-automation MCP servers | An official API |
+| --- | --- | --- | --- |
+| What runs on each call | Plain HTTP requests learned from a recording | A real browser, driven step by step | Documented HTTP endpoints |
+| Needs the vendor to provide something | No | No | Yes |
+| Tends to break when | The app's backend requests change | The page layout changes | The API version changes |
+| Writes | Hidden until a reviewed contract is installed; then preview → approval → read-back → duplicate lock | Depends on the tool | Whatever the API allows |
+| Use it when | You are authorized to use an app that has no API, and you call it repeatedly | The site needs in-browser logic (signatures, challenges), or it is a one-off task | One exists — prefer it |
+
+Web2MCP does not bypass CAPTCHAs, proof-of-work challenges or device binding. When a site uses them, it stops and tells you the site is not supported this way.
 
 ## Ways in
 
@@ -205,6 +224,32 @@ with Product("work/site-profile") as product:
     result = product.call("my_product__read", {"id": "123"})
 ```
 
+## FAQ
+
+### How do I let Claude Code, Cursor or Codex use a web app that has no API?
+
+Record the app once with `web2mcp record <url> --out <dir>` (or export a HAR from your browser), run `web2mcp quick` on the capture, then run `web2mcp install <profile> --client cursor --write` (also `claude-desktop`; for `claude-code` and `codex` it prints the command to run). After that the agent calls the app over plain HTTP; no browser is involved.
+
+### How do I turn a HAR file into an MCP server?
+
+Run `web2mcp quick site.har`. It picks the API origin, builds a read-only-safe profile and prints a paste-ready MCP config. `web2mcp serve <profile>` runs the server over stdio.
+
+### Can I start from a cURL command, an OpenAPI spec or a Postman collection?
+
+Yes. `web2mcp add-curl` adds one "Copy as cURL" request to a profile, `web2mcp import-openapi` builds a profile from an OpenAPI 3.x document, and `web2mcp import-postman` does the same from a Postman v2.x export.
+
+### Does it work for phone or desktop apps?
+
+Yes, if you can capture their traffic. Route the app through mitmproxy, export a HAR, and use it like any other HAR. Only capture apps and accounts you are authorized to automate.
+
+### Is it safe to let an AI agent write to a web app?
+
+Writes are off by default. A write tool exists only after you install a reviewed contract. Each write is then previewed, needs explicit approval, is read back from the server, and is protected by a persistent duplicate-submission lock. Writes are never retried automatically, and the lock does not replace the upstream system's own idempotency guarantees.
+
+### Where do my credentials go?
+
+They stay on your machine and are only sent to the app they belong to. A HAR carries your login cookies, so treat it as a credential and keep it out of version control. Profiles, sessions and audit logs are private local data. If you configure a model for exploration, page content from that context may be sent to that model service.
+
 ## Limits & responsible use
 
 **Only use Web2MCP on sites and accounts you are authorized to automate.** Check the terms of service of the product you integrate; prefer an official API where one exists.
@@ -226,6 +271,10 @@ tests/            regression tests; no production accounts involved
 docs/             integration guide and demo assets
 model.example.json  model config template without keys
 ```
+
+## Community
+
+Built something with Web2MCP? Share it in [Show and tell](https://github.com/xuexying/web2mcp/discussions/categories/show-and-tell).
 
 ## License
 
