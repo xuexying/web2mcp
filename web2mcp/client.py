@@ -162,8 +162,31 @@ class Client:
             if reason:
                 self.require_session_relay(name, reason)
         data_args = {}
-        if body is not None:
-            if op.get("body_type") == "form":
+        body_type = op.get("body_type")
+        if body_type == "multipart":
+            # File upload: `files` maps form field -> local path; `body` carries the
+            # remaining non-file fields. Files are read from disk at send time.
+            file_fields = []
+            for field, path in (arguments.get("files") or {}).items():
+                resolved = Path(path)
+                if not resolved.is_file():
+                    raise CallError(f"Upload file not found: {path}", reason="invalid_request")
+                file_fields.append((field, (resolved.name, resolved.read_bytes())))
+            if file_fields:
+                data_args["files"] = file_fields
+            if body is not None:
+                data_args["data"] = body
+        elif body_type == "binary":
+            # Raw binary upload (e.g. a presigned PUT): `file` is a local path sent as-is.
+            path = arguments.get("file")
+            if not path or not Path(path).is_file():
+                raise CallError(
+                    "This operation uploads a file; pass file=<local path to an existing file>",
+                    reason="invalid_request",
+                )
+            data_args["content"] = Path(path).read_bytes()
+        elif body is not None:
+            if body_type == "form":
                 data_args["data"] = body
             else:
                 data_args["json"] = body
@@ -261,6 +284,26 @@ class Client:
                 call_id=call_id,
             ) from None
 
+    def _preview_body(self, op, request, arguments):
+        # Never decode a file upload's bytes into the preview; describe the files instead.
+        if op.get("body_type") in ("multipart", "binary"):
+            files = dict(arguments.get("files") or {})
+            if arguments.get("file"):
+                files["(body)"] = arguments["file"]
+            uploads = {}
+            for field, path in files.items():
+                try:
+                    uploads[field] = {"path": str(path), "bytes": Path(path).stat().st_size}
+                except OSError:
+                    uploads[field] = {"path": str(path), "bytes": None}
+            return {"uploads": uploads, "fields": arguments.get("body")}
+        if not request.content:
+            return None
+        try:
+            return request.content.decode("utf-8")
+        except UnicodeDecodeError:
+            return "<binary body>"
+
     def _execute(self, name, arguments, *, confirm, call_id, state):
         op, request = self._request(name, arguments)
         if not op.get("read_only", False) and confirm is not True:
@@ -270,7 +313,7 @@ class Client:
                 "method": op["method"],
                 "url": str(request.url),
                 "arguments": arguments,
-                "body": request.content.decode("utf-8") if request.content else None,
+                "body": self._preview_body(op, request, arguments),
                 "message": "Write not sent. Execute with confirm=True after choosing the business action.",
             }
         # A request gets a fresh MAC nonce on every invocation. No automatic

@@ -262,7 +262,8 @@ They stay on your machine and are only sent to the app they belong to. A HAR car
 - Writes are never retried automatically. On timeouts or ambiguous results the state is preserved and execution stops; the duplicate-submission lock does not replace upstream idempotency guarantees.
 - Credentials expire. Re-capture and run `refresh-login` / `refresh-storage`; a live identity probe must pass before credentials are updated. There is no generic automatic token renewal for arbitrary sites, and unknown signature schemes are never replayed blindly.
 - On Windows, credential files rely on user-profile ACLs rather than POSIX `0600` permissions.
-- Not built in: site-specific signature algorithms, WebSocket protocols, file uploads, streaming responses. These need reviewed adapter extensions.
+- File uploads are supported: multipart form uploads (files plus fields) and raw-binary uploads (e.g. a presigned PUT); the caller passes a local file path and the upload goes through the same write-safety flow (preview -> confirm).
+- Not built in: site-specific signature algorithms, WebSocket protocols, streaming responses. These need reviewed adapter extensions.
 
 ## Project layout
 

@@ -95,17 +95,31 @@ def request_parts(request):
     body = None
     body_type = None
     if request.get("postData"):
-        if "application/json" in headers.get("content-type", ""):
+        ctype = headers.get("content-type", "")
+        if "application/json" in ctype:
             body = json.loads(request["postData"])
             body_type = "json"
-        elif "application/x-www-form-urlencoded" in headers.get("content-type", ""):
+        elif "application/x-www-form-urlencoded" in ctype:
             body = {
                 k: v[0] if len(v) == 1 else v
                 for k, v in parse_qs(request["postData"], keep_blank_values=True).items()
             }
             body_type = "form"
+        elif "multipart/form-data" in ctype:
+            # File upload. Pull field names out of the recorded multipart body: fields with a
+            # filename= are file inputs, the rest are plain form fields. The file bytes are not
+            # part of the schema — the caller supplies a local path per file field at call time.
+            text = request["postData"] or ""
+            all_names = list(dict.fromkeys(re.findall(r'name="([^"]+)"', text)))
+            file_names = list(dict.fromkeys(re.findall(r'name="([^"]+)"\s*;\s*filename=', text, re.I)))
+            data_names = [n for n in all_names if n not in file_names]
+            body = {"files": file_names, "data": {n: "" for n in data_names}}
+            body_type = "multipart"
         else:
-            raise ValueError("Unsupported request body")
+            # Any other request body is treated as a raw binary upload (e.g. a presigned PUT):
+            # the bytes come from a local file the caller names at call time.
+            body = None
+            body_type = "binary"
     return query, body, body_type
 
 
@@ -521,7 +535,37 @@ def discover(capture_path, destination, origins, policy=None, *, read_only_safe=
                 "additionalProperties": False,
                 "x-observation": infer_schema([part[0] for part in parts]).get("x-observation", {}),
             }
-        if body is not None:
+        if body_type == "multipart":
+            file_names = list(body.get("files", []))
+            data_names = list(body.get("data", {}).keys())
+            prop["files"] = (
+                {
+                    "type": "object",
+                    "properties": {
+                        f: {"type": "string", "description": "Local path to the file to upload"}
+                        for f in file_names
+                    },
+                    "required": file_names,
+                    "additionalProperties": False,
+                }
+                if file_names
+                else {"type": "object"}
+            )
+            if data_names:
+                prop["body"] = {
+                    "type": "object",
+                    "properties": {
+                        d: {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "boolean"}]}
+                        for d in data_names
+                    },
+                    "additionalProperties": True,
+                }
+        elif body_type == "binary":
+            prop["file"] = {
+                "type": "string",
+                "description": "Local path to the file to upload as the raw request body",
+            }
+        elif body is not None:
             prop["body"] = infer_schema([part[1] for part in parts])
         if parameters:
             prop["path"] = {
@@ -535,7 +579,11 @@ def discover(capture_path, destination, origins, policy=None, *, read_only_safe=
             "method": method,
             "url": origin + path,
             "query": query,
-            "body": body,
+            # For multipart the stored default body is just the plain form fields (None when
+            # there are none); for a binary upload there is no stored body (bytes come from a file).
+            "body": (body.get("data") or None)
+            if body_type == "multipart"
+            else (None if body_type == "binary" else body),
             "body_type": body_type,
             "credential_ref": digest,
             "read_only": setting.get(
